@@ -784,6 +784,27 @@
       ]
     },
     {
+      name: "17 · Changing Gates",
+      timeLimit: 0,
+      blockers: [],
+      gates: [
+        { x: 4, y: 2, interval: 2600, open: true },
+        { x: 4, y: 4, interval: 2600, open: false },
+        { x: 2, y: 3, interval: 3200, open: true },
+        { x: 6, y: 3, interval: 3200, open: false }
+      ],
+      tip: "Amber gates open and close on a cycle, changing the available pathways as you play. Watch the gates and time your pushes to reach both target zones!",
+      grid: [
+        "#########",
+        "#G..#..G#",
+        "#..B.B..#",
+        "#...P...#",
+        "#..B.B..#",
+        "#G..#..G#",
+        "#########"
+      ]
+    },
+    {
       name: "2 · Avoid the Corner",
       tip: "If you push an ice block into a wall corner (marked red), it gets permanently stuck. Step around to push it toward the center first, then down to the goal.",
       grid: [
@@ -901,6 +922,7 @@
   let blocks = [];
   let blockers = [];
   let animBlockers = [];
+  let gates = [];
   let player = { x: 0, y: 0, dx: 1, dy: 0 };
   let history = [];
   let moves = 0;
@@ -920,7 +942,8 @@
 
   function isWall(x, y) {
     if (x < 0 || y < 0 || x >= cols || y >= rows) return true;
-    return walls.has(key(x, y));
+    if (walls.has(key(x, y))) return true;
+    return gates.some(g => g.x === x && g.y === y && !g.open);
   }
 
   function hasBlock(x, y) {
@@ -970,6 +993,13 @@
       timer: 0
     }));
     animBlockers = blockers.map(b => ({ x: b.x, y: b.y }));
+    gates = (lesson.gates || []).map(g => ({
+      x: g.x,
+      y: g.y,
+      interval: g.interval,
+      open: g.open,
+      timer: 0
+    }));
 
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++) {
@@ -1215,6 +1245,19 @@
         }
       }
 
+      // Update toggling pathway gates
+      for (let i = 0; i < gates.length; i++) {
+        const g = gates[i];
+        g.timer += dt;
+        if (g.timer >= g.interval) {
+          g.timer -= g.interval;
+          const occupied = (player.x === g.x && player.y === g.y) || hasBlock(g.x, g.y) !== -1;
+          if (!occupied || !g.open) {
+            g.open = !g.open;
+          }
+        }
+      }
+
       // Update moving blockers
       for (let i = 0; i < blockers.length; i++) {
         const b = blockers[i];
@@ -1328,6 +1371,36 @@
         }
       }
     }
+
+    // Draw toggling pathway gates
+    gates.forEach(g => {
+      const gx = g.x * tileSize;
+      const gy = g.y * tileSize;
+      if (g.open) {
+        ctx.strokeStyle = "rgba(255, 209, 102, 0.5)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        roundRect(gx + 6, gy + 6, tileSize - 12, tileSize - 12, 6);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = "rgba(255, 165, 2, 0.28)";
+        roundRect(gx + 3, gy + 3, tileSize - 6, tileSize - 6, 7);
+        ctx.fill();
+        ctx.strokeStyle = "#ffd166";
+        ctx.lineWidth = 2.5;
+        roundRect(gx + 3, gy + 3, tileSize - 6, tileSize - 6, 7);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(255, 209, 102, 0.7)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(gx + 10, gy + 10);
+        ctx.lineTo(gx + tileSize - 10, gy + tileSize - 10);
+        ctx.moveTo(gx + tileSize - 10, gy + 10);
+        ctx.lineTo(gx + 10, gy + tileSize - 10);
+        ctx.stroke();
+      }
+    });
 
     // Draw ice blocks
     blocks.forEach((b, i) => {
