@@ -768,6 +768,22 @@
       ]
     },
     {
+      name: "16 · Move Limit",
+      timeLimit: 0,
+      moveLimit: 18,
+      blockers: [],
+      tip: "You have a strict limit of 18 moves! Every step counts — plan your path and ice block pushes carefully before moving.",
+      grid: [
+        "#########",
+        "#G..#..G#",
+        "#..B.B..#",
+        "#...P...#",
+        "#..#.#..#",
+        "#.......#",
+        "#########"
+      ]
+    },
+    {
       name: "2 · Avoid the Corner",
       tip: "If you push an ice block into a wall corner (marked red), it gets permanently stuck. Step around to push it toward the center first, then down to the goal.",
       grid: [
@@ -894,6 +910,7 @@
   let failed = false;
   let timeLimit = 0;
   let timeRemaining = 0;
+  let moveLimit = 0;
   let lastFrameTime = performance.now();
   let particles = [];
   let animPlayer = { x: 0, y: 0 };
@@ -943,6 +960,7 @@
     particles = [];
     timeLimit = lesson.timeLimit || 0;
     timeRemaining = timeLimit;
+    moveLimit = lesson.moveLimit || 0;
     blockers = (lesson.blockers || []).map(b => ({
       x: b.x,
       y: b.y,
@@ -978,6 +996,9 @@
       timerBox.classList.add("show");
       timerBox.classList.remove("urgent");
       modeBadge.textContent = `${timeLimit}s Limit · ${blockers.length} Blocker${blockers.length === 1 ? "" : "s"}`;
+    } else if (moveLimit > 0) {
+      timerBox.classList.remove("show", "urgent");
+      modeBadge.textContent = `${moveLimit} Moves Max`;
     } else {
       timerBox.classList.remove("show", "urgent");
       modeBadge.textContent = "No Time Limit";
@@ -1029,7 +1050,7 @@
   }
 
   function updateUI() {
-    movesValEl.textContent = moves;
+    movesValEl.textContent = moveLimit > 0 ? `${moves}/${moveLimit}` : moves;
     pushesValEl.textContent = pushes;
 
     const stuck = getStuckBlocks();
@@ -1136,6 +1157,9 @@
     }
 
     updateUI();
+    if (!solved && moveLimit > 0 && moves >= moveLimit) {
+      triggerFail("Out of Moves!", `You reached the ${moveLimit}-move limit. Plan a shorter route and try again.`);
+    }
   }
 
   function undo() {
@@ -1148,6 +1172,9 @@
     solved = false;
     winOverlay.classList.remove("show");
     updateUI();
+    if (!solved && moveLimit > 0 && moves >= moveLimit) {
+      triggerFail("Out of Moves!", `You reached the ${moveLimit}-move limit. Plan a shorter route and try again.`);
+    }
   }
 
   function resize() {
