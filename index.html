@@ -239,6 +239,52 @@
     background: var(--danger-bg);
     border: 1.5px solid var(--danger);
   }
+  .swatch.blocker {
+    background: linear-gradient(135deg, #ffb703, #fb5607);
+    border: 1px solid #ffe5b4;
+    border-radius: 50%;
+  }
+
+  .timer-box {
+    display: none;
+    background: rgba(7, 18, 30, 0.55);
+    border: 1px solid rgba(255, 209, 102, 0.35);
+    border-radius: 9px;
+    padding: 8px 10px;
+  }
+  .timer-box.show {
+    display: block;
+  }
+  .timer-box.urgent {
+    border-color: var(--danger);
+    background: rgba(255, 107, 107, 0.14);
+  }
+  .timer-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 5px;
+    color: var(--accent-warm);
+  }
+  .timer-box.urgent .timer-head {
+    color: var(--danger);
+  }
+  .timer-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #6ee7b7, #ffd166);
+    transition: width 0.1s linear;
+  }
+  .timer-box.urgent .timer-fill {
+    background: var(--danger);
+  }
 
   .actions {
     display: grid;
@@ -389,10 +435,10 @@
 <body>
 <div class="app">
   <header>
-    <div class="title-block">
-      <h1>Frost Push <span class="badge">No Time Limit</span></h1>
-      <div class="subtitle">Learn to push ice blocks onto pedestals without trapping them in corners.</div>
-    </div>
+      <div class="title-block">
+        <h1>Frost Push <span class="badge" id="modeBadge">No Time Limit</span></h1>
+        <div class="subtitle">Push ice blocks onto pedestals without trapping them — watch out for moving blockers on higher levels!</div>
+      </div>
     <div class="lessons" id="lessonTabs"></div>
   </header>
 
@@ -406,6 +452,13 @@
           <div class="overlay-actions">
             <button class="btn" id="replayBtn">Replay</button>
             <button class="btn primary" id="nextBtn">Next Lesson →</button>
+          </div>
+      <div class="overlay" id="failOverlay">
+        <div class="overlay-card" style="border-color: var(--danger);">
+          <h3 id="failTitle" style="color: var(--danger);">Time's Up!</h3>
+          <p id="failDesc">Try again — push decisively while avoiding trap corners and moving blockers.</p>
+          <div class="overlay-actions">
+            <button class="btn primary" id="retryBtn">Retry Level</button>
           </div>
         </div>
       </div>
@@ -428,12 +481,23 @@
         </div>
       </div>
 
+      <div class="timer-box" id="timerBox">
+        <div class="timer-head">
+          <span>TIME LEFT</span>
+          <span id="timerVal">45.0s</span>
+        </div>
+        <div class="timer-track">
+          <div class="timer-fill" id="timerFill"></div>
+        </div>
+      </div>
+
       <div class="card">
         <h2>Legend</h2>
         <div class="legend">
           <div class="legend-row"><span class="swatch ice"></span> Ice Block (pushable)</div>
           <div class="legend-row"><span class="swatch goal"></span> Goal Pedestal</div>
           <div class="legend-row"><span class="swatch corner"></span> Trap Corner (avoid!)</div>
+          <div class="legend-row"><span class="swatch blocker"></span> Moving Blocker</div>
         </div>
       </div>
 
@@ -495,6 +559,8 @@
     },
     {
       name: "3 · Two-Block Room",
+      timeLimit: 0,
+      blockers: [],
       tip: "Plan which block goes first so neither gets pinned against a wall or pushed into a corner. Undo (Z) and Reset (R) are always free.",
       grid: [
         "#########",
@@ -503,6 +569,60 @@
         "#.#.#.#.#",
         "#...B.P.#",
         "#...#..G#",
+        "#########"
+      ]
+    },
+    {
+      name: "4 · Patrol Lane",
+      timeLimit: 45,
+      blockers: [
+        { x: 4, y: 1, dx: 0, dy: 1, interval: 650 }
+      ],
+      tip: "Escalation! A moving blocker patrols the center lane and the clock is ticking. Wait for an opening or use an ice block to bounce it back — without trapping it!",
+      grid: [
+        "#########",
+        "#...#...#",
+        "#..P.B.G#",
+        "#...#...#",
+        "#...B...#",
+        "#...G...#",
+        "#########"
+      ]
+    },
+    {
+      name: "5 · Timed Squeeze",
+      timeLimit: 40,
+      blockers: [
+        { x: 2, y: 2, dx: 1, dy: 0, interval: 520 },
+        { x: 6, y: 4, dx: -1, dy: 0, interval: 520 }
+      ],
+      tip: "Two faster blockers sweep across the room! Stay alert, move between their passes, and avoid pushing blocks into the red trap corners.",
+      grid: [
+        "#########",
+        "#G.....G#",
+        "#..#.#..#",
+        "#..B.B..#",
+        "#...P...#",
+        "#.......#",
+        "#########"
+      ]
+    },
+    {
+      name: "6 · Double Gauntlet",
+      timeLimit: 35,
+      blockers: [
+        { x: 2, y: 1, dx: 0, dy: 1, interval: 420 },
+        { x: 6, y: 5, dx: 0, dy: -1, interval: 420 },
+        { x: 4, y: 3, dx: 1, dy: 0, interval: 500 }
+      ],
+      tip: "Tight timing and three fast blockers! Read the corridors, bounce blockers off ice blocks if needed, and land both blocks on the pedestals before time runs out.",
+      grid: [
+        "#########",
+        "#G..B...#",
+        "#.......#",
+        "#...P...#",
+        "#.......#",
+        "#...B..G#",
         "#########"
       ]
     }
@@ -523,6 +643,13 @@
   const winTitle = document.getElementById("winTitle");
   const winDesc = document.getElementById("winDesc");
   const nextBtn = document.getElementById("nextBtn");
+  const failOverlay = document.getElementById("failOverlay");
+  const failTitle = document.getElementById("failTitle");
+  const failDesc = document.getElementById("failDesc");
+  const modeBadge = document.getElementById("modeBadge");
+  const timerBox = document.getElementById("timerBox");
+  const timerVal = document.getElementById("timerVal");
+  const timerFill = document.getElementById("timerFill");
 
   let currentLesson = 0;
   const completedLessons = new Set();
@@ -533,12 +660,18 @@
   let goals = new Set();
   let trapCorners = new Set();
   let blocks = [];
+  let blockers = [];
+  let animBlockers = [];
   let player = { x: 0, y: 0, dx: 1, dy: 0 };
   let history = [];
   let moves = 0;
   let pushes = 0;
   let tileSize = 64;
   let solved = false;
+  let failed = false;
+  let timeLimit = 0;
+  let timeRemaining = 0;
+  let lastFrameTime = performance.now();
   let particles = [];
   let animPlayer = { x: 0, y: 0 };
   let animBlocks = [];
@@ -583,7 +716,19 @@
     moves = 0;
     pushes = 0;
     solved = false;
+    failed = false;
     particles = [];
+    timeLimit = lesson.timeLimit || 0;
+    timeRemaining = timeLimit;
+    blockers = (lesson.blockers || []).map(b => ({
+      x: b.x,
+      y: b.y,
+      dx: b.dx,
+      dy: b.dy,
+      interval: b.interval,
+      timer: 0
+    }));
+    animBlockers = blockers.map(b => ({ x: b.x, y: b.y }));
 
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++) {
@@ -600,6 +745,15 @@
 
     computeTrapCorners();
     winOverlay.classList.remove("show");
+    failOverlay.classList.remove("show");
+    if (timeLimit > 0) {
+      timerBox.classList.add("show");
+      timerBox.classList.remove("urgent");
+      modeBadge.textContent = `${timeLimit}s Limit · ${blockers.length} Blocker${blockers.length === 1 ? "" : "s"}`;
+    } else {
+      timerBox.classList.remove("show", "urgent");
+      modeBadge.textContent = "No Time Limit";
+    }
     lessonNameEl.textContent = lesson.name;
     lessonTipEl.textContent = lesson.tip;
     renderTabs();
@@ -689,8 +843,22 @@
     });
   }
 
+  function triggerFail(title, desc) {
+    if (solved || failed) return;
+    failed = true;
+    failTitle.textContent = title;
+    failDesc.textContent = desc;
+    statusMsgEl.className = "status-msg warn";
+    statusMsgEl.textContent = title + " Press R or click Retry Level.";
+    failOverlay.classList.add("show");
+  }
+
+  function hasBlocker(x, y) {
+    return blockers.some(b => b.x === x && b.y === y);
+  }
+
   function move(dx, dy) {
-    if (solved) return;
+    if (solved || failed) return;
     player.dx = dx;
     player.dy = dy;
 
@@ -702,7 +870,7 @@
     if (bi !== -1) {
       const bx = nx + dx;
       const by = ny + dy;
-      if (isWall(bx, by) || hasBlock(bx, by) !== -1) return;
+      if (isWall(bx, by) || hasBlock(bx, by) !== -1 || hasBlocker(bx, by)) return;
 
       saveSnapshot();
       blocks[bi].x = bx;
@@ -722,6 +890,11 @@
       player.x = nx;
       player.y = ny;
       moves++;
+      if (hasBlocker(player.x, player.y)) {
+        spawnParticles(player.x, player.y, "#fb5607");
+        triggerFail("Hit by a Blocker!", "You stepped into a moving blocker. Watch its patrol rhythm and try again.");
+        return;
+      }
     }
 
     updateUI();
@@ -761,7 +934,48 @@
     ctx.closePath();
   }
 
-  function draw() {
+  function draw(now) {
+    const dt = Math.min(100, (now || performance.now()) - lastFrameTime);
+    lastFrameTime = now || performance.now();
+
+    if (!solved && !failed) {
+      if (timeLimit > 0) {
+        timeRemaining = Math.max(0, timeRemaining - dt / 1000);
+        timerVal.textContent = timeRemaining.toFixed(1) + "s";
+        const pct = (timeRemaining / timeLimit) * 100;
+        timerFill.style.width = pct + "%";
+        timerBox.classList.toggle("urgent", timeRemaining <= 10);
+        if (timeRemaining <= 0) {
+          triggerFail("Time's Up!", "Move decisively and plan around the blockers before the timer hits zero.");
+        }
+      }
+
+      // Update moving blockers
+      for (let i = 0; i < blockers.length; i++) {
+        const b = blockers[i];
+        b.timer += dt;
+        if (b.timer >= b.interval) {
+          b.timer -= b.interval;
+          let nx = b.x + b.dx;
+          let ny = b.y + b.dy;
+          if (isWall(nx, ny) || hasBlock(nx, ny) !== -1) {
+            b.dx = -b.dx;
+            b.dy = -b.dy;
+            nx = b.x + b.dx;
+            ny = b.y + b.dy;
+          }
+          if (!isWall(nx, ny) && hasBlock(nx, ny) === -1) {
+            b.x = nx;
+            b.y = ny;
+          }
+          if (b.x === player.x && b.y === player.y) {
+            spawnParticles(player.x, player.y, "#fb5607");
+            triggerFail("Hit by a Blocker!", "A moving blocker caught you. Time your pushes between its passes.");
+          }
+        }
+      }
+    }
+
     const w = cols * tileSize;
     const h = rows * tileSize;
     ctx.clearRect(0, 0, w, h);
@@ -773,6 +987,11 @@
       if (!animBlocks[i]) animBlocks[i] = { ...blocks[i] };
       animBlocks[i].x += (blocks[i].x - animBlocks[i].x) * 0.35;
       animBlocks[i].y += (blocks[i].y - animBlocks[i].y) * 0.35;
+    }
+    for (let i = 0; i < blockers.length; i++) {
+      if (!animBlockers[i]) animBlockers[i] = { x: blockers[i].x, y: blockers[i].y };
+      animBlockers[i].x += (blockers[i].x - animBlockers[i].x) * 0.25;
+      animBlockers[i].y += (blockers[i].y - animBlockers[i].y) * 0.25;
     }
 
     const showHints = hintToggle.checked;
@@ -906,6 +1125,37 @@
       }
     });
 
+    // Draw moving blockers
+    blockers.forEach((b, i) => {
+      const cx = (animBlockers[i].x + 0.5) * tileSize;
+      const cy = (animBlockers[i].y + 0.5) * tileSize;
+      const r = tileSize * 0.28;
+
+      ctx.fillStyle = "rgba(251, 86, 7, 0.25)";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.28, 0, Math.PI * 2);
+      ctx.fill();
+
+      const grad = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.25, r * 0.1, cx, cy, r);
+      grad.addColorStop(0, "#ffe5b4");
+      grad.addColorStop(0.5, "#ffb703");
+      grad.addColorStop(1, "#fb5607");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // Direction arrow inside blocker
+      ctx.fillStyle = "#3a0f00";
+      ctx.beginPath();
+      ctx.arc(cx + b.dx * r * 0.35, cy + b.dy * r * 0.35, r * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
     // Draw player (cute arctic explorer / penguin)
     const px = (animPlayer.x + 0.5) * tileSize;
     const py = (animPlayer.y + 0.5) * tileSize;
@@ -988,6 +1238,7 @@
   document.getElementById("undoBtn").onclick = undo;
   document.getElementById("resetBtn").onclick = () => loadLesson(currentLesson);
   document.getElementById("replayBtn").onclick = () => loadLesson(currentLesson);
+  document.getElementById("retryBtn").onclick = () => loadLesson(currentLesson);
   nextBtn.onclick = () => {
     if (currentLesson < LESSONS.length - 1) loadLesson(currentLesson + 1);
   };
