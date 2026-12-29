@@ -563,6 +563,23 @@
       horizontalOnly: true
     },
     {
+      name: "3 · Up & Down Slide",
+      timeLimit: 0,
+      blockers: [],
+      tip: "These multiple ice blocks (marked ↕) only slide UP and DOWN. Line up above or below each block to push it vertically onto its glowing pedestal without trapping it in a corner.",
+      grid: [
+        "#########",
+        "#G..#..G#",
+        "#...#...#",
+        "#B..P..B#",
+        "#..#.#..#",
+        "#...B...#",
+        "#...G...#",
+        "#########"
+      ],
+      verticalOnly: true
+    },
+    {
       name: "2 · Avoid the Corner",
       tip: "If you push an ice block into a wall corner (marked red), it gets permanently stuck. Step around to push it toward the center first, then down to the goal.",
       grid: [
@@ -753,7 +770,12 @@
         const ch = lesson.grid[y][x];
         if (ch === "#") walls.add(key(x, y));
         if (ch === "G" || ch === "*") goals.add(key(x, y));
-        if (ch === "B" || ch === "*") blocks.push({ x, y, horiz: !!lesson.horizontalOnly });
+        if (ch === "B" || ch === "*") blocks.push({
+          x,
+          y,
+          horiz: !!lesson.horizontalOnly,
+          vert: !!lesson.verticalOnly
+        });
         if (ch === "P") player = { x, y, dx: 1, dy: 0 };
       }
     }
@@ -889,6 +911,11 @@
       if (blocks[bi].horiz && dy !== 0) {
         statusMsgEl.className = "status-msg warn";
         statusMsgEl.textContent = "This ice block only moves horizontally (↔). Step beside it and push left or right.";
+        return;
+      }
+      if (blocks[bi].vert && dx !== 0) {
+        statusMsgEl.className = "status-msg warn";
+        statusMsgEl.textContent = "This ice block only moves vertically (↕). Step above or below it and push up or down.";
         return;
       }
       const bx = nx + dx;
@@ -1151,6 +1178,12 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText("↔", bx + tileSize / 2, by + tileSize / 2 + 1);
+      } else if (b.vert) {
+        ctx.fillStyle = "#0b3d59";
+        ctx.font = `bold ${Math.round(tileSize * 0.32)}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("↕", bx + tileSize / 2, by + tileSize / 2 + 1);
       }
     });
 
