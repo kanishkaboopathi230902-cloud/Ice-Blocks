@@ -854,6 +854,25 @@
       ]
     },
     {
+      name: "21 · Timing Gauntlet",
+      timeLimit: 40,
+      blockers: [
+        { x: 3, y: 1, dx: 0, dy: 1, interval: 480 },
+        { x: 7, y: 5, dx: 0, dy: -1, interval: 480 },
+        { x: 5, y: 3, dx: 1, dy: 0, interval: 540 }
+      ],
+      tip: "Staggered moving obstacles sweep fast while the 40s clock ticks! Time your pushes between passes and avoid pushing any block into a red trap corner.",
+      grid: [
+        "###########",
+        "#G...#...G#",
+        "#..#...#..#",
+        "#..B.P.B..#",
+        "#...#B#...#",
+        "#....G....#",
+        "###########"
+      ]
+    },
+    {
       name: "2 · Avoid the Corner",
       tip: "If you push an ice block into a wall corner (marked red), it gets permanently stuck. Step around to push it toward the center first, then down to the goal.",
       grid: [
